@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Game Tebak Umur - Modern UI</title>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-hover: #4f46e5;
+            --success: #22c55e;
+            --error: #ef4444;
+            --bg: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .game-container {
+            background: var(--card-bg);
+            width: 100%;
+            max-width: 500px;
+            padding: 2rem;
+            border-radius: 24px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Progress Bar */
+        .progress-container {
+            width: 100%;
+            height: 8px;
+            background: #e2e8f0;
+            border-radius: 4px;
+            margin-bottom: 2rem;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: var(--primary);
+            width: 0%;
+            border-radius: 4px;
+            transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* Screens */
+        .screen {
+            display: none;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        h1 { font-size: 1.8rem; margin-bottom: 1rem; text-align: center; }
+        p { color: var(--text-muted); text-align: center; margin-bottom: 1.5rem; }
+
+        .image-placeholder {
+            width: 100%;
+            height: 250px;
+            background: #f1f5f9;
+            border-radius: 16px;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+            object-fit: cover;
+        }
+
+        /* Grid Jawaban */
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .option-btn {
+            padding: 1rem;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            background: white;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: all 0.2s;
+            outline: none;
+        }
+
+        .option-btn:hover:not(:disabled) {
+            border-color: var(--primary);
+            color: var(--primary);
+            background: #f5f3ff;
+        }
+
+        .option-btn.correct {
+            background-color: var(--success) !important;
+            border-color: var(--success) !important;
+            color: white !important;
+        }
+
+        .option-btn.wrong {
+            background-color: var(--error) !important;
+            border-color: var(--error) !important;
+            color: white !important;
+        }
+
+        /* Navigation Buttons */
+        .btn-primary {
+            width: 100%;
+            padding: 1rem;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-hover);
+        }
+
+        /* Score & Stats */
+        .stats {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 1rem;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+
+        .result-card {
+            text-align: center;
+        }
+
+        .final-score {
+            font-size: 4rem;
+            font-weight: 800;
+            color: var(--primary);
+            margin: 1rem 0;
+        }
+
+        /* Responsive Mobile */
+        @media (max-width: 480px) {
+            .game-container {
+                padding: 1.5rem;
+                border-radius: 0;
+                height: 100vh;
+                max-width: 100%;
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+            }
+            body { padding: 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="game-container">
+        <!-- Start Screen -->
+        <div id="start-screen" class="screen active">
+            <h1>Tebak Umur Tokoh</h1>
+            <p>Seberapa jago kamu menebak usia tokoh populer dunia berdasarkan penampilan mereka?</p>
+            <div class="image-placeholder">🎭</div>
+            <button class="btn-primary" onclick="startGame()">Mulai Bermain</button>
+        </div>
+
+        <!-- Quiz Screen -->
+        <div id="quiz-screen" class="screen">
+            <div class="progress-container">
+                <div id="progress-bar" class="progress-bar"></div>
+            </div>
+            <div class="stats">
+                <span id="question-number">Soal 1/5</span>
+                <span id="current-score">Skor: 0</span>
+            </div>
+            <div id="question-content">
+                <h2 id="person-name" style="text-align:center; margin-bottom:1rem;">Nama Tokoh</h2>
+                <div id="person-emoji" class="image-placeholder">👤</div>
+                <div id="options" class="options-grid">
+                    <!-- Tombol pilihan akan muncul di sini -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Result Screen -->
+        <div id="result-screen" class="screen result-card">
+            <h1>Permainan Selesai!</h1>
+            <p>Skor akhir kamu adalah:</p>
+            <div id="final-score-display" class="final-score">0</div>
+            <p id="result-message">Hebat! Kamu punya mata yang tajam.</p>
+            <button class="btn-primary" onclick="resetGame()">Main Lagi</button>
+        </div>
+    </div>
+
+    <script>
+        // Data Soal
+        const quizData = [
+            { name: "Cristiano Ronaldo", emoji: "⚽", age: 39, options: [35, 37, 39, 41] },
+            { name: "Bill Gates", emoji: "💻", age: 68, options: [62, 65, 68, 72] },
+            { name: "Taylor Swift", emoji: "🎤", age: 34, options: [29, 31, 34, 37] },
+            { name: "Elon Musk", emoji: "🚀", age: 52, options: [48, 50, 52, 55] },
+            { name: "Lionel Messi", emoji: "🏆", age: 36, options: [34, 36, 38, 40] }
+        ];
+
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let canAnswer = true;
+
+        const startScreen = document.getElementById('start-screen');
+        const quizScreen = document.getElementById('quiz-screen');
+        const resultScreen = document.getElementById('result-screen');
+        const progressBar = document.getElementById('progress-bar');
+        const optionsContainer = document.getElementById('options');
+
+        function startGame() {
+            showScreen('quiz-screen');
+            loadQuestion();
+        }
+
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+        }
+
+        function loadQuestion() {
+            canAnswer = true;
+            const currentData = quizData[currentQuestionIndex];
+            
+            // Update UI
+            document.getElementById('person-name').textContent = currentData.name;
+            document.getElementById('person-emoji').textContent = currentData.emoji;
+            document.getElementById('question-number').textContent = `Soal ${currentQuestionIndex + 1}/${quizData.length}`;
+            document.getElementById('current-score').textContent = `Skor: ${score}`;
+            
+            // Update Progress Bar
+            const progress = ((currentQuestionIndex) / quizData.length) * 100;
+            progressBar.style.width = `${progress}%`;
+
+            // Clear & Load Options
+            optionsContainer.innerHTML = '';
+            currentData.options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.textContent = `${opt} Tahun`;
+                btn.onclick = () => handleAnswer(opt, btn);
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        function handleAnswer(selectedAge, btn) {
+            if (!canAnswer) return;
+            canAnswer = false;
+
+            const correctAnswer = quizData[currentQuestionIndex].age;
+            const allButtons = optionsContainer.querySelectorAll('.option-btn');
+
+            if (selectedAge === correctAnswer) {
+                btn.classList.add('correct');
+                score += 20;
+            } else {
+                btn.classList.add('wrong');
+                // Cari tombol yang benar untuk memberi petunjuk
+                allButtons.forEach(b => {
+                    if (parseInt(b.textContent) === correctAnswer) {
+                        b.classList.add('correct');
+                    }
+                });
+            }
+
+            // Update skor real-time
+            document.getElementById('current-score').textContent = `Skor: ${score}`;
+
+            // Delay sebelum pindah soal
+            setTimeout(() => {
+                currentQuestionIndex++;
+                if (currentQuestionIndex < quizData.length) {
+                    loadQuestion();
+                } else {
+                    showFinalResult();
+                }
+            }, 1500);
+        }
+
+        function showFinalResult() {
+            progressBar.style.width = '100%';
+            showScreen('result-screen');
+            document.getElementById('final-score-display').textContent = score;
+            
+            let message = "";
+            if (score === 100) message = "Luar biasa! Kamu seorang ahli tebak umur!";
+            else if (score >= 60) message = "Bagus sekali! Pengamatanmu cukup tajam.";
+            else message = "Coba lagi! Mungkin kamu perlu lebih teliti.";
+            
+            document.getElementById('result-message').textContent = message;
+        }
+
+        function resetGame() {
+            currentQuestionIndex = 0;
+            score = 0;
+            showScreen('start-screen');
+        }
+    </script>
+</body>
+</html>
